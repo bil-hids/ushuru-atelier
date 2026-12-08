@@ -1,21 +1,10 @@
-# Déploiement complet : application + PostgreSQL.
-#   1) copiez server/.env.docker.example en server/.env.docker et renseignez APP_SECRET et POSTGRES_PASSWORD
+# Application seule : la base PostgreSQL est externe (DATABASE_URL dans server/.env.docker).
+#   1) copiez server/.env.docker.example en server/.env.docker et renseignez-le
 #   2) docker compose up -d --build   ->  http://localhost:38217
+# Pour embarquer aussi PostgreSQL :  docker compose -f docker-compose.yml -f docker-compose.with-db.yml up -d --build
 services:
-  db:
-    image: postgres:17-alpine
-    restart: unless-stopped
-    env_file: server/.env.docker
-    volumes: [ "pgdata:/var/lib/postgresql/data" ]
-    healthcheck:
-      test: ["CMD-SHELL","pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
-      interval: 5s
-      retries: 10
   web:
     build: .
     restart: unless-stopped
-    depends_on: { db: { condition: service_healthy } }
     env_file: server/.env.docker
     ports: [ "38217:38217" ]
-volumes:
-  pgdata:

@@ -1,0 +1,16 @@
+# Variante avec PostgreSQL embarqué (à combiner avec docker-compose.yml).
+# Dans server/.env.docker : retirez DATABASE_URL et utilisez POSTGRES_* + DB_HOST=db (voir .env.docker.example).
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    env_file: server/.env.docker
+    volumes: [ "pgdata:/var/lib/postgresql/data" ]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      retries: 10
+  web:
+    depends_on: { db: { condition: service_healthy } }
+volumes:
+  pgdata:
