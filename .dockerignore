@@ -1,0 +1,10 @@
+**/node_modules
+**/.env
+.git
+.claude
+*.pdf
+*.pptx
+server/test
+server/README.md
+Dockerfile
+docker-compose.yml

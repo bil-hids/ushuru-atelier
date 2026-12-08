@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Atelier de procédures fiscales – graphe</title>
+<style>
+/* ============ Design tokens ============ */
+:root{
+ --font:"Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+ --r-s:8px;--r-m:12px;--r-l:16px;
+ --lw:288px;--rw:328px;--topH:56px;
+ --accent:#1f7a6a;--accent-2:#3f9d84;--accent-soft:#e3f1ec;--accent-glow:rgba(31,122,106,.30);--on-accent:#fff;
+ --bg:#f5f4ef;--surface:#fff;--surface-2:#faf9f6;--canvas:#f7f6f1;--dots:#dcd9cf;
+ --ink:#1b2420;--mute:#6b746f;--line:#e6e3da;--hover:#f0eee7;
+ --edge:#6f7a74;--yes:#2f8f5b;--no:#c2342a;--danger:#c2342a;
+ --nt:#1b2420;--ns:#56625c;
+ --shadow-s:0 1px 2px rgba(27,36,32,.06),0 1px 3px rgba(27,36,32,.06);
+ --shadow-m:0 8px 24px -6px rgba(27,36,32,.16),0 2px 6px rgba(27,36,32,.06);
+ --debut-bg:#e9f0cf;--debut-fg:#5f7a0e;
+ --etape-bg:#d9efe6;--etape-fg:#1f7a6a;
+ --decision-bg:#ffe6cc;--decision-fg:#c2620a;
+ --document-bg:#f6dfd2;--document-fg:#b04f27;
+ --delai-bg:#e8e3da;--delai-fg:#6b6258;
+ --mesure-bg:#fbe0dc;--mesure-fg:#c2342a;
+}
+[data-theme=dark]{
+ --accent:#5fc4a4;--accent-2:#8ad9bf;--accent-soft:#16302a;--accent-glow:rgba(95,196,164,.40);--on-accent:#07140f;
+ --bg:#0c1210;--surface:#141c19;--surface-2:#101714;--canvas:#0d1311;--dots:#1f2a26;
+ --ink:#e6efea;--mute:#8a9a93;--line:#22302b;--hover:#1a2420;
+ --edge:#7d8f87;--yes:#4ade80;--no:#f2877e;--danger:#f2877e;
+ --nt:#eef5f1;--ns:#a5b5ad;
+ --shadow-s:0 1px 2px rgba(0,0,0,.4);
+ --shadow-m:0 10px 30px -6px rgba(0,0,0,.6),0 2px 8px rgba(0,0,0,.4);
+ --debut-bg:#222f0d;--debut-fg:#b5d65a;
+ --etape-bg:#12332c;--etape-fg:#5fc4a4;
+ --decision-bg:#3a230a;--decision-fg:#f5a54a;
+ --document-bg:#3d2014;--document-fg:#ee9168;
+ --delai-bg:#2a2824;--delai-fg:#b3a899;
+ --mesure-bg:#42171a;--mesure-fg:#f2877e;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.45 var(--font);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+svg.ic{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ============ Layout ============ */
+#app{display:grid;height:100vh;height:100dvh;grid-template-columns:0 1fr 0;grid-template-rows:var(--topH) 1fr;transition:grid-template-columns .25s ease}
+#app.lo{grid-template-columns:var(--lw) 1fr 0}
+#app.ro{grid-template-columns:0 1fr var(--rw)}
+#app.lo.ro{grid-template-columns:var(--lw) 1fr var(--rw)}
+#top{grid-column:1/4;min-width:0;overflow:hidden;display:flex;align-items:center;gap:6px;padding:0 12px;background:var(--surface);border-bottom:1px solid var(--line);z-index:20}
+#left,#right{background:var(--surface);overflow:hidden;min-width:0}
+#left{border-right:1px solid var(--line)}
+#right{border-left:1px solid var(--line)}
+.panel-in{width:var(--lw);height:100%;overflow:auto;padding:16px;scrollbar-width:thin}
+#right .panel-in{width:var(--rw)}
+#stage{position:relative;overflow:hidden;min-width:0;background:var(--canvas);
+ background-image:radial-gradient(var(--dots) 1.2px,transparent 1.2px);background-size:22px 22px}
+#svg{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+#scrim{display:none}
+
+/* ============ Top bar ============ */
+.brand{display:flex;align-items:center;gap:10px;margin:0 8px 0 4px;min-width:0}
+.logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 4px 12px -2px var(--accent-glow)}
+.logo .ic{width:19px;height:19px}
+.brand b{display:block;font-size:14.5px;letter-spacing:-.01em;white-space:nowrap}
+.brand small{display:block;color:var(--mute);font-size:11.5px;margin-top:-2px;white-space:nowrap}
+.spacer{flex:1}
+.ib{width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:var(--r-s);background:transparent;color:var(--mute);transition:.15s;position:relative}
+.ib:hover{background:var(--hover);color:var(--ink)}
+.ib.on{background:var(--accent-soft);color:var(--accent)}
+.ib:disabled{opacity:.35;cursor:default}
+.ib .dot{position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--accent);border:2px solid var(--surface)}
+.btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--surface);font-weight:550;transition:.15s;white-space:nowrap}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;border-color:transparent;box-shadow:0 4px 14px -4px var(--accent-glow)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{color:var(--danger)}
+.btn.sm{height:32px;padding:0 10px;font-size:13px}
+.btn.block{width:100%;justify-content:center}
+.menuwrap{position:relative}
+.menu{position:absolute;right:0;top:calc(100% + 8px);min-width:240px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);box-shadow:var(--shadow-m);padding:6px;z-index:50}
+.menu button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:9px 10px;border-radius:8px;text-align:left}
+.menu button:hover{background:var(--hover)}
+.menu small{display:block;color:var(--mute);font-size:11.5px}
+.menu hr{border:0;border-top:1px solid var(--line);margin:5px 4px}
+
+/* ============ Sidebar & inspector ============ */
+.sec{margin-bottom:20px}
+.lnk{color:var(--accent);cursor:pointer;font-size:11.5px;font-weight:600;text-transform:none;letter-spacing:0;margin-left:10px}
+.lnk:hover{text-decoration:underline}
+.sec>h3{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px;font-size:11px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}
+.row{display:flex;gap:6px;align-items:center}
+.field{margin-bottom:12px}
+.field>label{display:block;font-size:12px;font-weight:550;color:var(--mute);margin-bottom:5px}
+.in,select.in,textarea.in{width:100%;border:1px solid var(--line);background:var(--surface-2);border-radius:var(--r-s);padding:8px 10px;transition:.15s;appearance:none;-webkit-appearance:none}
+.in:hover{border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+.in:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow);background:var(--surface)}
+textarea.in{resize:vertical;min-height:84px}
+select.in{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
+.search{position:relative}
+.search .ic{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--mute);width:16px;height:16px;pointer-events:none}
+.search .in{padding-left:34px}
+.results{margin-top:6px;display:flex;flex-direction:column;gap:2px}
+.item{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:9px;cursor:pointer;min-width:0}
+.item:hover{background:var(--hover)}
+.item.cur{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.item .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.item small{color:var(--mute);font-weight:400;font-size:11.5px}
+.dotc{width:10px;height:10px;border-radius:3px;flex:none;border:2px solid}
+.cnt{font-size:11px;color:var(--mute);background:var(--hover);border-radius:20px;padding:1px 8px;font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:20px;padding:4px 10px 4px 8px;font-size:12px;background:var(--surface-2)}
+.types{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.types button{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);background:var(--surface-2);border-radius:10px;padding:7px 9px;font-size:12.5px;text-align:left;transition:.15s}
+.types button:hover{border-color:var(--accent)}
+.types button.on{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-m);padding:10px;text-align:center}
+.stat b{display:block;font-size:20px;letter-spacing:-.02em}
+.stat span{font-size:11px;color:var(--mute)}
+.card{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-m);padding:12px 14px}
+.tips{list-style:none;margin:0;padding:0;display:grid;gap:9px;font-size:13px;color:var(--mute)}
+.tips li{display:flex;gap:10px;align-items:flex-start}
+.tips b{color:var(--ink);font-weight:600}
+kbd{font:600 11px var(--font);background:var(--surface);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:var(--ink)}
+.insp-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.insp-head .badge{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;border:2px solid}
+.insp-head h2{font-size:15px;margin:0;letter-spacing:-.01em}
+.insp-head small{color:var(--mute)}
+.actions{display:grid;gap:8px;margin-top:6px}
+.actions .row .btn{flex:1;justify-content:center}
+
+/* ============ Canvas overlays ============ */
+.float{position:absolute;z-index:10;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);box-shadow:var(--shadow-m)}
+#crumbs{top:14px;left:14px;max-width:calc(100% - 28px);display:flex;align-items:center;gap:2px;padding:5px 8px;border-radius:999px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+#crumbs::-webkit-scrollbar{display:none}
+#crumbs a{padding:4px 10px;border-radius:999px;color:var(--mute);cursor:pointer;font-weight:500;font-size:13px}
+#crumbs a:hover{background:var(--hover);color:var(--ink)}
+#crumbs b{padding:4px 10px;font-size:13px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+#crumbs i{color:var(--mute);opacity:.6;font-style:normal}
+#crumbs .ic{width:15px;height:15px;color:var(--mute)}
+#dock{bottom:18px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:6px;border-radius:16px;max-width:calc(100% - 20px)}
+#dock .tb{display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--ink);font-weight:550;font-size:13px;transition:.15s;white-space:nowrap}
+#dock .tb:hover{background:var(--hover)}
+#dock .tb.on{background:var(--accent-soft);color:var(--accent)}
+#dock .tb.main{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;box-shadow:0 4px 12px -3px var(--accent-glow)}
+#dock .tb.main:hover{filter:brightness(1.08)}
+#dock .vr{width:1px;height:24px;background:var(--line);margin:0 4px}
+#zoom{bottom:18px;right:16px;display:flex;align-items:center;border-radius:12px;padding:4px}
+#zoom button{width:34px;height:34px;border:0;background:none;border-radius:8px;display:grid;place-items:center;color:var(--mute)}
+#zoom button:hover{background:var(--hover);color:var(--ink)}
+#zoom span{min-width:46px;text-align:center;font-size:12px;font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
+.pop{position:absolute;z-index:15;bottom:76px;left:50%;transform:translateX(-50%);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);box-shadow:var(--shadow-m);padding:8px;width:260px}
+.pop h4{margin:4px 8px 8px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}
+.pop button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:8px;border-radius:9px;text-align:left}
+.pop button:hover{background:var(--hover)}
+.empty{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;padding:30px}
+.empty>div{max-width:340px;text-align:center;color:var(--mute)}
+.empty .ic{width:44px;height:44px;color:var(--accent);opacity:.8;margin-bottom:8px}
+.empty h3{margin:0 0 4px;color:var(--ink);font-size:17px}
+
+/* ============ Graph ============ */
+.node{cursor:grab}
+.node>.shape{stroke-width:1.7;filter:drop-shadow(0 2px 3px rgba(15,23,42,.12));transition:stroke-width .12s}
+[data-theme=dark] .node>.shape{filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))}
+.node:hover>.shape{stroke-width:2.4}
+.node.sel>.shape,.node.sel>.cframe,.node.sel>.chead{stroke:var(--accent)!important;stroke-width:2.8}
+.node.sel>.shape{filter:drop-shadow(0 0 7px var(--accent-glow))}
+.node.cont.sel>.cframe{filter:drop-shadow(0 0 10px var(--accent-glow))}
+.node.cont>.cframe{fill-opacity:.3;stroke-width:1.7;pointer-events:none}
+.node.cont>.chead{stroke-width:1.7;cursor:pointer}
+.node.cont>.chev{fill:none;stroke:var(--nt);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.node.cont:hover>.chead{filter:brightness(1.07)}
+.node text{pointer-events:none}
+.nt{fill:var(--nt);font-weight:600}.ns{fill:var(--ns)}
+.t-debut>.shape,.t-debut>.chead{fill:var(--debut-bg);stroke:var(--debut-fg)}
+.t-debut>.cframe{fill:var(--debut-bg);stroke:var(--debut-fg)}
+.t-etape>.shape,.t-etape>.chead{fill:var(--etape-bg);stroke:var(--etape-fg)}
+.t-etape>.cframe{fill:var(--etape-bg);stroke:var(--etape-fg)}
+.t-decision>.shape,.t-decision>.chead{fill:var(--decision-bg);stroke:var(--decision-fg)}
+.t-decision>.cframe{fill:var(--decision-bg);stroke:var(--decision-fg)}
+.t-document>.shape,.t-document>.chead{fill:var(--document-bg);stroke:var(--document-fg)}
+.t-document>.cframe{fill:var(--document-bg);stroke:var(--document-fg)}
+.t-delai>.shape,.t-delai>.chead{fill:var(--delai-bg);stroke:var(--delai-fg)}
+.t-delai>.cframe{fill:var(--delai-bg);stroke:var(--delai-fg)}
+.t-mesure>.shape,.t-mesure>.chead{fill:var(--mesure-bg);stroke:var(--mesure-fg)}
+.t-mesure>.cframe{fill:var(--mesure-bg);stroke:var(--mesure-fg)}
+.bdg{fill:var(--ink)}.bdt{fill:var(--surface);font-weight:700}
+.handle{fill:var(--accent);stroke:var(--surface);stroke-width:2.5;cursor:crosshair;display:none}
+.node.sel>.handle{display:block}
+.edge path.vis{fill:none;stroke:var(--edge);stroke-width:1.7;transition:stroke .12s}
+.edge:hover path.vis{stroke:var(--accent)}
+.edge.sel path.vis{stroke:var(--accent);stroke-width:3}
+.edge path.hit{fill:none;stroke:transparent;stroke-width:16;cursor:pointer}
+.mk{fill:var(--edge)}
+.elab{fill:var(--surface);stroke:var(--line)}
+.et{fill:var(--ink);font-weight:650}.et.yes{fill:var(--yes)}.et.no{fill:var(--no)}
+#world.enter{animation:fi .35s ease}
+@keyframes fi{from{opacity:0}to{opacity:1}}
+
+/* ============ Dialog & toast ============ */
+dialog{border:1px solid var(--line);border-radius:var(--r-l);padding:0;width:min(780px,94vw);background:var(--surface);color:var(--ink);box-shadow:var(--shadow-m)}
+dialog::backdrop{background:rgba(8,12,28,.55);backdrop-filter:blur(3px)}
+dialog .hd{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+dialog textarea{display:block;width:100%;height:55vh;border:0;background:var(--surface-2);color:var(--ink);padding:14px 18px;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre;resize:none}
+dialog .ft{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+#toast{position:fixed;bottom:84px;left:50%;transform:translate(-50%,10px);background:var(--ink);color:var(--surface);padding:9px 16px;border-radius:999px;opacity:0;transition:.25s;pointer-events:none;z-index:100;font-weight:550;box-shadow:var(--shadow-m)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ============ Responsive ============ */
+@media(max-width:1100px){
+ #app,#app.lo,#app.ro,#app.lo.ro{grid-template-columns:minmax(0,1fr)}
+ #top{grid-column:1}
+ #stage{grid-column:1}
+ #left,#right{position:fixed;top:var(--topH);bottom:0;width:min(340px,90vw);z-index:40;box-shadow:var(--shadow-m);transition:transform .25s ease}
+ #left{left:0;transform:translateX(-105%)}
+ #right{right:0;transform:translateX(105%)}
+ #app.lo #left,#app.ro #right{transform:none}
+ .panel-in,#right .panel-in{width:100%}
+ #scrim{position:fixed;inset:var(--topH) 0 0 0;background:rgba(8,12,28,.45);z-index:35;display:block;opacity:0;pointer-events:none;transition:.25s}
+ #app.lo #scrim,#app.ro #scrim{opacity:1;pointer-events:auto}
+}
+@media(max-width:700px){
+ .brand small,#dock .lb,.btn .lb{display:none}
+ #dock .tb{padding:0 10px}
+ #zoom span{display:none}
+ #zoom{bottom:76px}
+ #dock{bottom:12px}
+ .pop{bottom:68px}
+}
+@media(max-width:520px){
+ .brand div{display:none}
+ .brand{margin:0 4px 0 0}
+ #top{gap:2px;padding:0 8px}
+ #dock{overflow-x:auto;scrollbar-width:none}
+ #dock .tb{padding:0 9px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<link rel="stylesheet" href="css/ai.css">
+</head>
+<body>
+<div id="app">
+ <header id="top">
+  <button class="ib" id="tL" data-ic="panelL" title="Procédures et niveaux"></button>
+  <div class="brand"><span class="logo" data-ic="flow"></span><div><b>Atelier de procédures</b><small>Graphes fiscaux imbriqués</small></div></div>
+  <div class="spacer"></div>
+  <span class="sync ok" id="syncState"></span>
+  <button class="ib" id="bUndo" data-ic="undo" title="Annuler (Ctrl+Z)"></button>
+  <button class="ib" id="bRedo" data-ic="redo" title="Rétablir (Ctrl+Y)"></button>
+  <button class="btn" id="bHtml" title="Voir les procédures en HTML interactif"><span data-ic="eye"></span><span class="lb">Vue HTML</span></button>
+  <div class="menuwrap">
+   <button class="btn" id="bExp"><span data-ic="download"></span><span class="lb">Exporter</span></button>
+   <div class="menu" id="mExp" hidden>
+    <button id="bJson"><span data-ic="code"></span><div>JSON<small>Sauvegarde complète, partageable</small></div></button>
+    <button id="bCypher"><span data-ic="graph"></span><div>Graphe (Cypher)<small>Pour Kùzu ou Neo4j</small></div></button>
+    <button id="bSvg"><span data-ic="image"></span><div>Image SVG<small>Du niveau affiché</small></div></button>
+    <hr>
+    <button id="bImport"><span data-ic="upload"></span><div>Importer un JSON<small>Ajoute les projets au vôtre</small></div></button>
+   </div>
+  </div>
+  <input type="file" id="file" accept=".json" hidden>
+  <button class="ib" id="bTheme" title="Changer de thème"></button>
+  <div class="menuwrap"><button class="ib" id="bUser" title="Mon compte"></button><div class="menu" id="mUser" hidden></div></div>
+  <button class="ib" id="tR" data-ic="panelR" data-keep="1" title="Propriétés"><i class="dot" id="rDot" hidden></i></button>
+ </header>
+
+ <aside id="left"><div class="panel-in">
+  <div class="sec">
+   <h3>Projet</h3>
+   <button class="projbtn" id="projBtn" title="Changer de projet, en créer, dupliquer…"><span class="pi" data-ic="folder"></span><div><b id="projName"></b><small id="projMeta"></small></div><span data-ic="chevd"></span></button>
+  </div>
+  <div class="sec">
+   <h3>Procédures</h3>
+   <div id="procList"></div>
+   <div class="row">
+    <button class="btn sm" id="pNew" style="flex:1"><span data-ic="plus"></span>Nouvelle</button>
+    <button class="btn sm" id="pExample" title="Ajouter l'exemple Ituri à ce projet"><span data-ic="refresh"></span>Exemple Ituri</button>
+   </div>
+  </div>
+  <div class="sec">
+   <h3>Rechercher</h3>
+   <div class="search"><span data-ic="search"></span><input class="in" id="q" placeholder="Étape, acteur, délai…  ( / )" autocomplete="off"></div>
+   <div class="results" id="results"></div>
+  </div>
+  <div class="sec">
+   <h3><span>Branches</span><span><span class="lnk" id="expAll">Tout déplier</span><span class="lnk" id="colAll">Replier</span></span></h3>
+   <div id="tree"></div>
+  </div>
+  <div class="sec">
+   <h3>Légende</h3>
+   <div class="legend" id="legend"></div>
+  </div>
+ </div></aside>
+
+ <main id="stage">
+  <svg id="svg">
+   <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="mk" d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="arrS" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent)"/></marker>
+   </defs>
+   <g id="world"></g>
+  </svg>
+  <nav id="crumbs" class="float"></nav>
+  <div class="empty" id="empty" hidden><div><span data-ic="flow"></span><h3>Ce niveau est vide</h3>Ajoutez votre première étape avec le bouton « Ajouter », ou double-cliquez sur le fond.</div></div>
+  <div class="pop" id="palette" hidden></div>
+  <div id="dock" class="float">
+   <button class="tb main" id="bAdd"><span data-ic="plus"></span><span class="lb">Ajouter</span></button>
+   <button class="tb" id="bLink" title="Relier deux nœuds (L)"><span data-ic="link"></span><span class="lb">Relier</span></button>
+   <span class="vr"></span>
+   <button class="tb" id="bLayout" title="Organiser automatiquement"><span data-ic="layout"></span><span class="lb">Organiser</span></button>
+   <button class="tb" id="bDir" title="Sens de lecture"></button>
+   <span class="vr"></span>
+   <button class="tb" id="bUp" title="Niveau supérieur (Alt+↑)"><span data-ic="up"></span><span class="lb">Remonter</span></button>
+  </div>
+  <div id="zoom" class="float">
+   <button id="zOut" data-ic="minus" title="Dézoomer"></button>
+   <span id="zPct">100%</span>
+   <button id="zIn" data-ic="plus" title="Zoomer"></button>
+   <button id="zFit" data-ic="fit" title="Ajuster à l'écran (F)"></button>
+  </div>
+ <button id="fab" title="Assistant IA"><span data-ic="sparkle"></span>Assistant IA</button>
+ </main>
+
+ <aside id="right"><div class="rwrap">
+  <div class="rtabs"><button data-rt="insp" class="on"><span data-ic="edit"></span>Propriétés</button><button data-rt="ai"><span data-ic="sparkle"></span>Assistant IA</button></div>
+  <div class="panel-in" id="insp"></div>
+  <div id="aiPane" hidden>
+   <div class="ai-head">
+    <button class="conv" id="aiConv" title="Conversations de ce projet"><span id="aiConvName"></span><b data-ic="chevd"></b></button>
+    <button class="ib" id="aiNew" data-ic="plus" title="Nouvelle conversation"></button>
+    <button class="ib" id="aiSet" data-ic="gear" title="Réglages du modèle d'IA"></button>
+    <div class="dd" id="aiConvMenu" hidden></div>
+   </div>
+   <div class="ai-sub"><button class="modelchip" id="aiModelBtn"></button><div class="dd" id="aiModelMenu" hidden></div></div>
+   <div id="aiMsgs"></div>
+   <div class="ai-foot">
+    <div id="aiCtx"></div>
+    <div class="composer"><textarea id="aiInput" rows="1" placeholder="Demandez une modification : « ajoute une étape… »" enterkeyhint="send"></textarea><button class="send" id="aiSend" data-ic="send" title="Envoyer (Entrée)"></button><button class="send stop" id="aiStop" data-ic="stop" title="Arrêter" hidden></button></div>
+   </div>
+  </div>
+ </div></aside>
+ <div id="scrim"></div>
+</div>
+<div id="authView" class="authview" hidden><div class="auth-card"></div></div>
+<div id="toast"></div>
+<dialog id="dlg"><div class="hd"><b id="dlgT"></b><button class="ib" data-ic="x" onclick="dlg.close()"></button></div><textarea id="dlgTx" readonly></textarea><div class="ft"><button class="btn" id="dlgCopy">Copier</button><button class="btn primary" id="dlgSave">Télécharger</button></div></dialog>
+
+<dialog id="projDlg"><div class="hd"><b>Projets</b><button class="ib" id="projClose" data-ic="x"></button></div><div id="projGrid"></div>
+ <div class="projnew"><b>Nouveau projet</b><div class="row"><input class="in" id="projNameIn" placeholder="Ex. Ushuru, une autre régie…" autocomplete="off"><button class="btn primary" id="projCreate"><span data-ic="plus"></span>Créer</button></div><select class="in" id="projModel"><option value="dgi">Modèle Ushuru complet (15 schémas par module)</option><option value="ituri">Exemple Ituri (une seule procédure)</option><option value="vide">Projet vide</option></select></div></dialog>
+<dialog id="pickDlg"><div class="hd"><b id="pickTitle"></b><button class="ib" id="pickClose" data-ic="x"></button></div><div id="pickList"></div></dialog>
+<dialog id="llmDlg"><div class="hd"><b>Modèle d'IA</b><button class="ib" id="llmClose" data-ic="x"></button></div>
+ <div class="llm-body"><div id="llmList"></div><div id="llmForm"></div></div>
+ <div class="llm-foot"><label>Étapes max par réponse <input class="in" type="number" id="llmSteps" min="3" max="40"></label><label class="chk"><input type="checkbox" id="llmDel"> Autoriser l'IA à supprimer des nœuds</label><p class="hint priv">Les clés sont chiffrées sur le serveur (AES-256) et ne sont jamais renvoyées aux navigateurs ni incluses dans les exports. Ces réglages s'appliquent à tous les utilisateurs.</p></div></dialog>
+<dialog id="acctDlg"><div class="hd"><b>Mon mot de passe</b><button class="ib" id="acctClose" data-ic="x"></button></div>
+ <form id="acctForm" class="projnew"><div class="field"><label>Mot de passe actuel</label><input class="in" id="acctOld" type="password" autocomplete="current-password" required></div><div class="field"><label>Nouveau mot de passe (10 caractères minimum)</label><input class="in" id="acctNew" type="password" autocomplete="new-password" minlength="10" required></div><div class="status" id="acctMsg"></div><button class="btn primary" type="submit">Changer le mot de passe</button></form></dialog>
+<dialog id="adminDlg"><div class="hd"><b>Administration</b><button class="ib" id="adminClose" data-ic="x"></button></div>
+ <div class="rtabs"><button data-at="users" class="on">Utilisateurs</button><button data-at="audit">Journal d'activité</button></div><div id="adminBody"></div></dialog>
+<dialog id="shareDlg"><div class="hd"><b id="shareTitle"></b><button class="ib" id="shareClose" data-ic="x"></button></div>
+ <div id="shareList" class="tbl"></div>
+ <form id="shareForm" class="projnew"><b>Donner l'accès</b><div class="row"><input class="in" id="shareMail" type="email" placeholder="Adresse e-mail du collègue" required><select class="in" id="shareRole" style="max-width:150px"><option value="editor">Éditeur</option><option value="viewer">Lecteur</option><option value="owner">Propriétaire</option></select><button class="btn primary" type="submit">Ajouter</button></div><div class="status" id="shareMsg"></div><p class="hint" style="margin:0"><b>Éditeur</b> : modifie les schémas et utilise l'assistant IA. <b>Lecteur</b> : consulte et exporte. <b>Propriétaire</b> : gère aussi l'accès et peut supprimer le projet. La personne doit déjà avoir un compte.</p></form></dialog>
+<script src="js/core.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/seed.js"></script>
+<script src="js/seed-dgi.js"></script>
+<script src="js/api.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/workspace.js"></script>
+<script src="js/llm.js"></script>
+<script src="js/react.js"></script>
+<script src="js/tools.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/admin.js"></script>
+<script src="js/vuehtml.js"></script>
+<script src="js/boot.js"></script>
+</body>
+</html>
