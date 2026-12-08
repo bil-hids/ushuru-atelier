@@ -39,7 +39,7 @@ function sessionExpired(){
 function renderUserMenu(){
  const u=AUTH.user;if(!u)return;
  const ini=u.name.split(/\s+/).map(s=>s[0]).slice(0,2).join('').toUpperCase();
- $('#bUser').innerHTML=`<span class="avatar-sm">${esc(ini)}</span>`;
+ $('#bUser').title=u.name;$('#bUser').innerHTML=`<span class="avatar-sm">${esc(ini)}</span>`;
  $('#mUser').innerHTML=`<div class="mu-head"><b>${esc(u.name)}</b><small>${esc(u.email)}</small><span class="pill" style="margin:6px 0 0">${u.role==='admin'?'Administrateur':'Utilisateur'}</span></div><hr>
   <button data-u="pw">${ic('edit')}<div>Mon mot de passe</div></button>
   ${u.role==='admin'?`<button data-u="admin">${ic('users')}<div>Utilisateurs et journal<small>Comptes, rôles, activité</small></div></button><button data-u="llm">${ic('sparkle')}<div>Réglages de l'IA<small>Fournisseur, clés, modèle</small></div></button>`:''}
@@ -53,12 +53,14 @@ $('#mUser').addEventListener('click',async e=>{
  if(a==='pw'){$('#acctMsg').textContent='';$('#acctOld').value=$('#acctNew').value='';$('#acctDlg').showModal()}
  else if(a==='admin')openAdmin();
  else if(a==='llm')openLlmSettings();
- else if(a==='out'){
+ else if(a==='out')doLogout();
+});
+async function doLogout(){
   if(['pending','saving','error'].includes(SYNC.state)&&!await uiConfirm('Des modifications ne sont pas encore enregistrées sur le serveur. Elles seront perdues si vous vous déconnectez maintenant.',{title:'Se déconnecter quand même ?',ok:'Se déconnecter',danger:true}))return;
   try{await api('POST','/auth/logout',{})}catch(e){}
   location.reload();
- }
-});
+}
+$('#bLogout').onclick=doLogout;
 $('#acctClose').onclick=()=>$('#acctDlg').close();
 $('#acctForm').onsubmit=async e=>{
  e.preventDefault();const m=$('#acctMsg');m.className='status';m.textContent='';

@@ -16,7 +16,7 @@ const e=process.env;
 const cfg={
  port:+e.PORT||3000,
  databaseUrl:e.DATABASE_URL||'',
- db:{host:e.DB_HOST||'localhost',port:+e.DB_PORT||5432,name:e.DB_NAME||'ushuru',user:e.DB_USER||'postgres',password:e.DB_PASSWORD||''},
+ db:{host:e.DB_HOST||'localhost',port:+e.DB_PORT||5432,name:e.DB_NAME||e.POSTGRES_DB||'ushuru',user:e.DB_USER||e.POSTGRES_USER||'postgres',password:e.DB_PASSWORD||e.POSTGRES_PASSWORD||''},
  pgSsl:/^(1|true|require)$/i.test(e.PGSSL||''),
  secret:e.APP_SECRET||'',
  cookieSecure:/^(1|true)$/i.test(e.COOKIE_SECURE||''),

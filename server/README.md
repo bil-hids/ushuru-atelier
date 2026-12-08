@@ -19,7 +19,7 @@ npm start                   # http://localhost:3000
 Au premier lancement, la page demande de créer le **compte administrateur**.
 
 ## En ligne (Docker)
-Créez `.env` à la racine (`APP_SECRET`, `POSTGRES_PASSWORD`, et `COOKIE_SECURE=true` + `TRUST_PROXY=true` derrière HTTPS), puis `docker compose up -d --build`.
+Copiez `server/.env.docker.example` en `server/.env.docker` (`APP_SECRET`, `POSTGRES_PASSWORD`, et `COOKIE_SECURE=true` + `TRUST_PROXY=true` derrière HTTPS), puis `docker compose up -d --build`.
 Placez un reverse proxy HTTPS (Caddy, nginx, Render, Railway…) devant le port 3000. **N'exposez jamais l'application en HTTP sur Internet.**
 Une base PostgreSQL hébergée (Neon, Supabase, RDS…) fonctionne aussi : `DATABASE_URL=...` et `PGSSL=true`.
 
