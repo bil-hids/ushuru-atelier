@@ -19,7 +19,7 @@ async function offerLegacyKeys(){
 }
 
 async function startApp(user){
- AUTH.user=user;hideAuth();renderUserMenu();
+ AUTH.user=user;hideAuth();renderUserMenu();startPresence();
  let ws;
  try{ws=await api('GET','/workspace')}catch(e){AUTH.user=null;return showAuth('login',e.message)}
  DB={v:3,cur:null,projects:ws.projects};

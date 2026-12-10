@@ -231,3 +231,13 @@ dialog.uidlg::backdrop{background:rgba(18,26,22,.45);backdrop-filter:blur(4px)}
 
 .auth-alt{margin-top:16px;text-align:center;font-size:13.5px;color:var(--mute)}
 .auth-alt a{color:var(--accent);font-weight:600;text-decoration:none}.auth-alt a:hover{text-decoration:underline}
+
+/* Personnes connectées */
+.presence{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:12.5px;white-space:nowrap}
+.presence[hidden]{display:none}
+.presence i{width:8px;height:8px;border-radius:50%;background:var(--yes);box-shadow:0 0 0 0 rgba(47,143,91,.5);animation:presPulse 2s infinite}
+.presence b{font-weight:650}.presence .lb{color:var(--mute)}
+.presence.adm{cursor:pointer}.presence.adm:hover{border-color:var(--accent)}
+@keyframes presPulse{70%{box-shadow:0 0 0 7px rgba(47,143,91,0)}100%{box-shadow:0 0 0 0 rgba(47,143,91,0)}}
+@media(max-width:700px){.presence .lb{display:none}}
+.uidlg p{white-space:pre-line}

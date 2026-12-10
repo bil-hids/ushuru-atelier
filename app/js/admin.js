@@ -31,7 +31,7 @@ function showAuth(mode,msg){
  setTimeout(()=>{const f=$(create?'#auName':'#auMail');if(f)f.focus()},50);
 }
 function sessionExpired(){
- AUTH.user=null;clearTimeout(SYNC.timer);clearInterval(SYNC.poll);
+ AUTH.user=null;clearTimeout(SYNC.timer);clearInterval(SYNC.poll);stopPresence();
  showAuth('login','Votre session a expiré : reconnectez-vous. Les modifications non enregistrées sont perdues.');
 }
 
@@ -149,3 +149,23 @@ $('#shareForm').onsubmit=async e=>{
  catch(err){m.className='status ko';m.textContent=err.message}
 };
 $('#shareClose').onclick=()=>shareDlg.close();
+
+/* ---------- Personnes connectées (mise à jour en temps réel, toutes les 15 s) ---------- */
+let presTimer=null,presUsers=[];
+async function presTick(){
+ if(!AUTH.user||document.hidden)return;
+ try{
+  const r=await api('GET','/presence');
+  presUsers=r.users||[];
+  const el=$('#presence');el.hidden=false;el.classList.toggle('adm',!!r.users);
+  $('#presN').textContent=r.online;
+  el.title=r.users?'En ligne : '+r.users.map(u=>u.name).join(', '):(r.online>1?r.online+' personnes connectées':'Vous êtes seul en ligne');
+ }catch(e){}
+}
+function startPresence(){stopPresence();presTick();presTimer=setInterval(presTick,15000)}
+function stopPresence(){clearInterval(presTimer);presTimer=null;const el=$('#presence');if(el)el.hidden=true}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AUTH.user)presTick()});
+$('#presence').addEventListener('click',()=>{
+ if(!presUsers.length)return;
+ uiConfirm(presUsers.map(u=>`${u.name} (${u.email})${u.role==='admin'?' · administrateur':''}`).join('\n'),{title:presUsers.length+' personne'+(presUsers.length>1?'s':'')+' en ligne',ok:'Fermer',cancel:'Actualiser'}).then(ok=>{if(!ok)presTick()});
+});

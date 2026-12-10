@@ -101,7 +101,17 @@ app.post('/api/auth/login',wrap(async(req,res)=>{
  req.user=u;audit(req,'login',null,{});
  res.json({user:userView(u)});
 }));
+/* ---------- Présence : personnes connectées en ce moment (mémoire du serveur, fenêtre de 45 s) ---------- */
+const online=new Map();
+const ONLINE_MS=45000;
+const onlineNow=()=>{const now=Date.now();for(const[k,v]of online)if(now-v.t>ONLINE_MS)online.delete(k);return[...online.values()]};
+app.get('/api/presence',auth,wrap(async(req,res)=>{
+ online.set(req.user.id,{t:Date.now(),name:req.user.name,email:req.user.email,role:req.user.role});
+ const list=onlineNow();
+ res.json({online:list.length,users:req.user.role==='admin'?list.map(x=>({name:x.name,email:x.email,role:x.role})).sort((a,b)=>a.name.localeCompare(b.name)):undefined});
+}));
 app.post('/api/auth/logout',wrap(async(req,res)=>{
+ try{const u=await loadUser(req);if(u)online.delete(u.id)}catch(e){}
  const t=cookies(req).sid;if(t)await Session.destroy({where:{tokenHash:sec.sha256(t)}});
  res.append('Set-Cookie','sid=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');res.json({ok:true});
 }));
